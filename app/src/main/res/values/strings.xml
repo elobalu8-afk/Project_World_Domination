@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">FuelUp</string>
+    <string name="location_desc_string">Location icon</string>
+    <string name="search">Search</string>
+</resources>
