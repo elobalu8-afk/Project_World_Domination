@@ -1,9 +1,13 @@
 package com.example.fuelup
 
+import android.annotation.SuppressLint
+import android.Manifest
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -26,10 +30,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.fuelup.ui.theme.FuelUpTheme
+import com.google.android.gms.location.LocationServices
+
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -46,24 +53,57 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
-
+@SuppressLint("MissingPermission")
 @Composable
 fun HomeScreen(modifier: Modifier = Modifier.fillMaxSize().wrapContentSize(Alignment.Center)) {
     var result by remember { mutableStateOf(1) }
     var locationValue by remember {mutableStateOf("")}
+    var latitude by remember {mutableStateOf<Double?>(null)}
+    var longitude by remember {mutableStateOf<Double?>(null)}
+    val context = LocalContext.current
+    val fusedLocationClient = remember{LocationServices.getFusedLocationProviderClient(context)}
+
+    val locationPermissionRequest = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions())
+    { permissions ->
+        when {
+                permissions.getOrDefault(Manifest.permission.ACCESS_FINE_LOCATION, false) -> {
+                    fusedLocationClient.lastLocation.addOnSuccessListener {
+                        location ->
+                        if (location != null){
+                            latitude = location.latitude
+                            longitude = location.longitude
+                        }
+                        else{
+                            latitude = -1.0
+                            longitude = -1.0
+                        }
+                    }
+             }
+                permissions.getOrDefault(Manifest.permission.ACCESS_COARSE_LOCATION,false)->{
+
+                }
+        else ->{
+            locationValue = ""
+              }
+    }}
+
+
+
 
     Column (
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
-    ){
-    Text(
-        text = "hello"
-    )
+    ) {
+        Text(
+            text = "hello $latitude $longitude"
+        )
         Spacer(modifier = Modifier.height(16.dp))
-        OutlinedTextField(modifier = Modifier.fillMaxWidth(),
-            label = { Text(text = "Location")},
-            placeholder = {Text(text = "Enter a location")},
+        OutlinedTextField(
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(text = "Location") },
+            placeholder = { Text(text = "Enter a location") },
             leadingIcon = {
                 Icon(
                     Icons.Rounded.LocationOn,
@@ -76,11 +116,21 @@ fun HomeScreen(modifier: Modifier = Modifier.fillMaxSize().wrapContentSize(Align
             },
 
             )
-        Button(onClick = {/*http request or something i dont know*/}){
-            Text(   stringResource(R.string.search))
+        Button(onClick = {/*http request or something i dont know*/ }) {
+            Text(stringResource(R.string.search))
         }
-}}
 
+        Button(
+            onClick = {
+                locationPermissionRequest.launch(
+                    arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
+                )
+            }
+        ) {
+            Text("Get Location")
+        }
+
+    }}
 @Preview(showBackground = true)
 @Composable
 fun GreetingPreview() {
