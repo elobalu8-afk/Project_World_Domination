@@ -35,10 +35,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.fuelup.ui.theme.FuelUpTheme
+import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
 
 
 class MainActivity : ComponentActivity() {
+    private lateinit var fusedLocationClient: FusedLocationProviderClient
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -51,6 +53,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        fusedLocationClient = LocationServices.getFusedLocationProviderClient(this)
     }
 }
 @SuppressLint("MissingPermission")
@@ -150,7 +153,7 @@ fun HomeScreen(modifier: Modifier = Modifier.fillMaxSize().wrapContentSize(Align
                 )
             }
         ) {
-            Text("Get Location")
+            Text("Enable Geolocation")
         }
 
     }}
