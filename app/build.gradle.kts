@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.fuelup"
+    namespace = "com.example.CityFetch"
     compileSdk {
         version = release(36)
     }

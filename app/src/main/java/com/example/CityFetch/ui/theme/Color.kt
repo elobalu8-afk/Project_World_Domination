@@ -1,4 +1,4 @@
-package com.example.fuelup.ui.theme
+package com.example.CityFetch.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

@@ -1,4 +1,4 @@
-package com.example.fuelup
+package com.example.CityFetch
 
 import org.junit.Test
 

@@ -1,4 +1,4 @@
-package com.example.fuelup
+package com.example.CityFetch
 
 import android.annotation.SuppressLint
 import android.Manifest
@@ -34,7 +34,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.fuelup.ui.theme.FuelUpTheme
+import com.example.CityFetch.ui.theme.FuelUpTheme
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
 
