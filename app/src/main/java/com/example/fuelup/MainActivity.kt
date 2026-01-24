@@ -60,6 +60,8 @@ fun HomeScreen(modifier: Modifier = Modifier.fillMaxSize().wrapContentSize(Align
     var locationValue by remember {mutableStateOf("")}
     var latitude by remember {mutableStateOf<Double?>(null)}
     var longitude by remember {mutableStateOf<Double?>(null)}
+    var latitudetext by remember {mutableStateOf("")}
+    var longitudetext by remember {mutableStateOf("")}
     val context = LocalContext.current
     val fusedLocationClient = remember{LocationServices.getFusedLocationProviderClient(context)}
 
@@ -84,7 +86,8 @@ fun HomeScreen(modifier: Modifier = Modifier.fillMaxSize().wrapContentSize(Align
 
                 }
         else ->{
-            locationValue = ""
+            latitude = latitudetext.toDoubleOrNull()
+            longitude = longitudetext.toDoubleOrNull()
               }
     }}
 
@@ -102,20 +105,40 @@ fun HomeScreen(modifier: Modifier = Modifier.fillMaxSize().wrapContentSize(Align
         Spacer(modifier = Modifier.height(16.dp))
         OutlinedTextField(
             modifier = Modifier.fillMaxWidth(),
-            label = { Text(text = "Location") },
-            placeholder = { Text(text = "Enter a location") },
+            label = { Text(text = "Latitude") },
+            placeholder = { Text(text = "Enter the latitude") },
             leadingIcon = {
                 Icon(
                     Icons.Rounded.LocationOn,
                     contentDescription = stringResource(id = R.string.location_desc_string)
                 )
             },
-            value = locationValue,
+            value = latitudetext,
             onValueChange = {
-                locationValue = it
+                    latitudetext = it
+                    latitude = latitudetext.toDoubleOrNull()
+                            },
+
+            )
+
+        OutlinedTextField(
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(text = "Longitude") },
+            placeholder = { Text(text = "Enter the longitude") },
+            leadingIcon = {
+                Icon(
+                    Icons.Rounded.LocationOn,
+                    contentDescription = stringResource(id = R.string.location_desc_string)
+                )
+            },
+            value = longitudetext,
+            onValueChange = {
+                longitudetext = it
+                longitude = longitudetext.toDoubleOrNull()
             },
 
             )
+
         Button(onClick = {/*http request or something i dont know*/ }) {
             Text(stringResource(R.string.search))
         }
