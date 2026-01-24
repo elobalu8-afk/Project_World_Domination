@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.Manifest
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -65,6 +66,10 @@ fun HomeScreen(modifier: Modifier = Modifier.fillMaxSize().wrapContentSize(Align
     var longitude by remember {mutableStateOf<Double?>(null)}
     var latitudetext by remember {mutableStateOf("")}
     var longitudetext by remember {mutableStateOf("")}
+    var locationDisplay by remember { mutableStateOf("No location fetched yet") }
+    var lastRequestTime by remember { mutableStateOf(0L) }
+    var showMap by remember { mutableStateOf(false) }
+
     val context = LocalContext.current
     val fusedLocationClient = remember{LocationServices.getFusedLocationProviderClient(context)}
 
@@ -72,31 +77,35 @@ fun HomeScreen(modifier: Modifier = Modifier.fillMaxSize().wrapContentSize(Align
         ActivityResultContracts.RequestMultiplePermissions())
     { permissions ->
         when {
-                permissions.getOrDefault(Manifest.permission.ACCESS_FINE_LOCATION, false) -> {
-                    fusedLocationClient.lastLocation.addOnSuccessListener {
+            permissions.getOrDefault(Manifest.permission.ACCESS_FINE_LOCATION, false) -> {
+                fusedLocationClient.lastLocation.addOnSuccessListener {
                         location ->
-                        if (location != null){
-                            latitude = location.latitude
-                            longitude = location.longitude
-                        }
-                        else{
-                            latitude = -1.0
-                            longitude = -1.0
-                        }
+                    if (location != null){
+                        latitude = location.latitude
+                        longitude = location.longitude
                     }
-             }
-                permissions.getOrDefault(Manifest.permission.ACCESS_COARSE_LOCATION,false)->{
-
+                    else{
+                        latitude = -1.0
+                        longitude = -1.0
+                    }
                 }
-        else ->{
-            latitude = latitudetext.toDoubleOrNull()
-            longitude = longitudetext.toDoubleOrNull()
-              }
-    }}
+            }
+            permissions.getOrDefault(Manifest.permission.ACCESS_COARSE_LOCATION,false)->{
 
+            }
+            else ->{
+                latitude = latitudetext.toDoubleOrNull()
+                longitude = longitudetext.toDoubleOrNull()
+            }
+        }}
 
+    BackHandler(enabled = showMap) {
+        showMap = false
+    }
 
-
+    if (showMap && latitude != null && longitude != null) {
+        MapScreen(latitude = latitude!!, longitude = longitude!!)
+    } else {
     Column (
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -106,6 +115,15 @@ fun HomeScreen(modifier: Modifier = Modifier.fillMaxSize().wrapContentSize(Align
             text = "hello $latitude $longitude"
         )
         Spacer(modifier = Modifier.height(16.dp))
+
+        // Display location information
+        Text(
+            text = locationDisplay,
+            modifier = Modifier.padding(16.dp)
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
         OutlinedTextField(
             modifier = Modifier.fillMaxWidth(),
             label = { Text(text = "Latitude") },
@@ -118,9 +136,9 @@ fun HomeScreen(modifier: Modifier = Modifier.fillMaxSize().wrapContentSize(Align
             },
             value = latitudetext,
             onValueChange = {
-                    latitudetext = it
-                    latitude = latitudetext.toDoubleOrNull()
-                            },
+                latitudetext = it
+                latitude = latitudetext.toDoubleOrNull()
+            },
 
             )
 
@@ -142,8 +160,50 @@ fun HomeScreen(modifier: Modifier = Modifier.fillMaxSize().wrapContentSize(Align
 
             )
 
-        Button(onClick = {/*http request or something i dont know*/ }) {
+        Button(onClick = {
+            val currentTime = System.currentTimeMillis()
+            if (currentTime - lastRequestTime < 1000) {
+                locationDisplay = "Please wait 1 second between requests"
+                return@Button
+            }
+
+            if (latitude != null && longitude != null) {
+                lastRequestTime = currentTime
+                locationDisplay = "Loading..."
+
+                val call = RetrofitInstance.api.reverseGeocode(latitude!!, longitude!!)
+                call.enqueue(object : retrofit2.Callback<NominatimResponse> {
+                    override fun onResponse(
+                        call: retrofit2.Call<NominatimResponse>,
+                        response: retrofit2.Response<NominatimResponse>
+                    ) {
+                        if (response.isSuccessful) {
+                            val nominatimResponse = response.body()
+                            locationDisplay = nominatimResponse?.displayName ?: "No address found"
+                        } else {
+                            locationDisplay = "Error: ${response.code()} - ${response.message()}"
+                        }
+                    }
+
+                    override fun onFailure(call: retrofit2.Call<NominatimResponse>, t: Throwable) {
+                        locationDisplay = "Failed: ${t.message}"
+                    }
+                })
+            } else {
+                locationDisplay = "Please enter valid coordinates"
+            }
+        }) {
             Text(stringResource(R.string.search))
+        }
+
+        Button(
+            onClick = {
+                if (latitude != null && longitude != null) {
+                    showMap = true
+                }
+            }
+        ) {
+            Text("Show on Map")
         }
 
         Button(
@@ -155,8 +215,10 @@ fun HomeScreen(modifier: Modifier = Modifier.fillMaxSize().wrapContentSize(Align
         ) {
             Text("Enable Geolocation")
         }
+    }
+    }
+}
 
-    }}
 @Preview(showBackground = true)
 @Composable
 fun GreetingPreview() {
